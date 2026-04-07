@@ -6,6 +6,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect('views/admin/stok-masuk.php');
 }
 
+// CSRF Verification
+if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+    setFlash('error', 'Token CSRF tidak valid');
+    redirect('views/admin/stok-masuk.php');
+}
+
 $action = $_POST['action'] ?? '';
 $stokMasukModel = new StokMasuk();
 

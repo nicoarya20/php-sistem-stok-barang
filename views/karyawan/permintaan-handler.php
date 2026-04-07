@@ -3,6 +3,12 @@ require_once __DIR__ . '/../../index.php';
 requireRole('karyawan');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    setFlash('error', 'Token CSRF tidak valid');
+    redirect('views/karyawan/permintaan.php');
+}
+
+if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+    setFlash('error', 'Token CSRF tidak valid');
     redirect('views/karyawan/permintaan.php');
 }
 

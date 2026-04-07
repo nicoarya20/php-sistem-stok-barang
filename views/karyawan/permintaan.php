@@ -12,9 +12,11 @@ ob_start();
 ?>
 
 <div class="container">
-    <div class="row mb-4">
+    <div class="row mb-4 animate-fadeInUp">
         <div class="col-md-6">
-            <h2><i class="bi bi-cart-plus"></i> Permintaan Saya</h2>
+            <div class="page-title" style="margin-bottom: 0;">
+                <i class="bi bi-cart-plus"></i> Permintaan Saya
+            </div>
         </div>
         <div class="col-md-6 text-end">
             <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
@@ -22,50 +24,71 @@ ob_start();
             </button>
         </div>
     </div>
-    
-    <div class="card mb-4">
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-striped table-hover">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>No</th>
-                            <th>Tanggal</th>
-                            <th>Barang</th>
-                            <th>Jumlah</th>
-                            <th>Keterangan</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($sayaPermintaan)): ?>
-                        <tr><td colspan="6" class="text-center">Belum ada permintaan</td></tr>
+
+    <div class="search-bar animate-fadeInUp" style="animation-delay: 0.1s;">
+        <i class="bi bi-search"></i>
+        <input type="text" id="searchInput" placeholder="Cari permintaan..." onkeyup="filterTable()">
+    </div>
+
+    <div class="table-wrapper animate-fadeInUp" style="animation-delay: 0.2s;">
+        <table class="table table-striped table-hover" id="permintaanTable">
+            <thead>
+                <tr>
+                    <th>No</th>
+                    <th>Tanggal</th>
+                    <th>Barang</th>
+                    <th>Jumlah</th>
+                    <th>Keterangan</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($sayaPermintaan)): ?>
+                <tr>
+                    <td colspan="6">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox"></i>
+                            <h5>Belum ada permintaan</h5>
+                            <p>Anda belum membuat permintaan barang apapun</p>
+                        </div>
+                    </td>
+                </tr>
+                <?php else: ?>
+                <?php $no = 1; foreach ($sayaPermintaan as $p): ?>
+                <tr>
+                    <td><?= $no++ ?></td>
+                    <td><?= formatDate($p['tanggal']) ?></td>
+                    <td><?= htmlspecialchars($p['nama_barang']) ?></td>
+                    <td><?= $p['jumlah'] ?> <?= htmlspecialchars($p['satuan']) ?></td>
+                    <td><?= htmlspecialchars($p['keterangan'] ?? '-') ?></td>
+                    <td>
+                        <?php if ($p['status'] === 'pending'): ?>
+                        <span class="badge bg-warning">Pending</span>
+                        <?php elseif ($p['status'] === 'disetujui'): ?>
+                        <span class="badge bg-success">Disetujui</span>
                         <?php else: ?>
-                        <?php $no = 1; foreach ($sayaPermintaan as $p): ?>
-                        <tr>
-                            <td><?= $no++ ?></td>
-                            <td><?= formatDate($p['tanggal']) ?></td>
-                            <td><?= htmlspecialchars($p['nama_barang']) ?></td>
-                            <td><?= $p['jumlah'] ?> <?= htmlspecialchars($p['satuan']) ?></td>
-                            <td><?= htmlspecialchars($p['keterangan'] ?? '-') ?></td>
-                            <td>
-                                <?php if ($p['status'] === 'pending'): ?>
-                                <span class="badge bg-warning">Pending</span>
-                                <?php elseif ($p['status'] === 'disetujui'): ?>
-                                <span class="badge bg-success">Disetujui</span>
-                                <?php else: ?>
-                                <span class="badge bg-danger">Ditolak</span>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
+                        <span class="badge bg-danger">Ditolak</span>
                         <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
     </div>
 </div>
+
+<script>
+function filterTable() {
+    const input = document.getElementById('searchInput').value.toLowerCase();
+    const table = document.getElementById('permintaanTable');
+    const rows = table.querySelectorAll('tbody tr');
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(input) ? '' : 'none';
+    });
+}
+</script>
 
 <!-- Add Modal -->
 <div class="modal fade" id="addModal" tabindex="-1">
@@ -73,7 +96,8 @@ ob_start();
         <div class="modal-content">
             <form method="POST" action="permintaan-handler.php">
                 <input type="hidden" name="action" value="add">
-                <div class="modal-header bg-primary text-white">
+                <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
+                <div class="modal-header gradient bg-primary">
                     <h5 class="modal-title">Buat Permintaan Baru</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>

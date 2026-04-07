@@ -6,6 +6,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect('views/admin/permintaan.php');
 }
 
+// CSRF Verification
+if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+    setFlash('error', 'Token CSRF tidak valid');
+    redirect('views/admin/permintaan.php');
+}
+
 $action = $_POST['action'] ?? '';
 $permintaanModel = new Permintaan();
 

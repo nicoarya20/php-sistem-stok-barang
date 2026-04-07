@@ -4,169 +4,148 @@ requireRole('admin');
 
 $barangModel = new Barang();
 $barangList = $barangModel->getAll();
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    if ($_POST['action'] === 'delete') {
-        $id = (int)$_POST['id'];
-        if ($barangModel->delete($id)) {
-            setFlash('success', 'Barang berhasil dihapus');
-        } else {
-            setFlash('error', 'Barang gagal dihapus');
-        }
-        redirect('views/admin/barang.php');
-    }
-}
-
 $page_title = 'Manajemen Barang';
 ob_start();
 ?>
 
-<div class="container">
-    <div class="row mb-4">
-        <div class="col-md-6">
-            <h2><i class="bi bi-box"></i> Manajemen Barang</h2>
+<div class="d-flex justify-content-between align-items-center mb-4 animate-fadeInUp">
+    <h2 class="page-title mb-0"><i class="bi bi-box"></i> Manajemen Barang</h2>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+        <i class="bi bi-plus-lg me-1"></i> Tambah Barang
+    </button>
+</div>
+
+<div class="search-bar">
+    <i class="bi bi-search"></i>
+    <input type="text" id="searchInput" placeholder="Cari barang...">
+</div>
+
+<div class="table-wrapper">
+    <?php if (empty($barangList)): ?>
+        <div class="empty-state">
+            <i class="bi bi-inbox"></i>
+            <h5>Belum ada barang</h5>
+            <p>Klik "Tambah Barang" untuk menambahkan barang baru.</p>
         </div>
-        <div class="col-md-6 text-end">
-            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
-                <i class="bi bi-plus-circle"></i> Tambah Barang
-            </button>
-        </div>
-    </div>
-    
-    <div class="card">
-        <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-striped table-hover">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>No</th>
-                            <th>Nama Barang</th>
-                            <th>Stok</th>
-                            <th>Satuan</th>
-                            <th>Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($barangList)): ?>
-                        <tr>
-                            <td colspan="5" class="text-center">Tidak ada data barang</td>
-                        </tr>
-                        <?php else: ?>
-                        <?php $no = 1; foreach ($barangList as $b): ?>
-                        <tr>
-                            <td><?= $no++ ?></td>
-                            <td><?= htmlspecialchars($b['nama_barang']) ?></td>
-                            <td>
-                                <span class="badge <?= $b['stok'] <= 5 ? 'bg-danger' : ($b['stok'] <= 10 ? 'bg-warning' : 'bg-success') ?>">
-                                    <?= $b['stok'] ?>
-                                </span>
-                            </td>
-                            <td><?= htmlspecialchars($b['satuan']) ?></td>
-                            <td>
-                                <button class="btn btn-sm btn-warning edit-btn" 
-                                        data-id="<?= $b['id'] ?>"
-                                        data-nama="<?= htmlspecialchars($b['nama_barang']) ?>"
-                                        data-stok="<?= $b['stok'] ?>"
-                                        data-satuan="<?= htmlspecialchars($b['satuan']) ?>"
-                                        data-bs-toggle="modal" data-bs-target="#editModal">
-                                    <i class="bi bi-pencil"></i> Edit
-                                </button>
-                                <form method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus barang ini?')">
-                                    <input type="hidden" name="action" value="delete">
-                                    <input type="hidden" name="id" value="<?= $b['id'] ?>">
-                                    <button type="submit" class="btn btn-sm btn-danger">
-                                        <i class="bi bi-trash"></i> Hapus
-                                    </button>
-                                </form>
-                            </td>
-                        </tr>
-                        <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+    <?php else: ?>
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th width="5%">No</th>
+                <th>Nama Barang</th>
+                <th width="10%">Stok</th>
+                <th width="10%">Satuan</th>
+                <th width="15%">Aksi</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($barangList as $i => $b): ?>
+            <tr>
+                <td><?= $i + 1 ?></td>
+                <td><strong><?= htmlspecialchars($b['nama_barang']) ?></strong></td>
+                <td>
+                    <?php if ($b['stok'] <= 5): ?>
+                        <span class="badge bg-danger"><?= $b['stok'] ?></span>
+                    <?php elseif ($b['stok'] <= 10): ?>
+                        <span class="badge bg-warning"><?= $b['stok'] ?></span>
+                    <?php else: ?>
+                        <span class="badge bg-success"><?= $b['stok'] ?></span>
+                    <?php endif; ?>
+                </td>
+                <td><?= htmlspecialchars($b['satuan']) ?></td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="btn btn-warning btn-sm edit-btn"
+                                data-bs-toggle="modal"
+                                data-bs-target="#editModal"
+                                data-id="<?= $b['id'] ?>"
+                                data-nama_barang="<?= htmlspecialchars($b['nama_barang']) ?>"
+                                data-stok="<?= $b['stok'] ?>"
+                                data-satuan="<?= htmlspecialchars($b['satuan']) ?>">
+                            <i class="bi bi-pencil"></i>
+                        </button>
+                        <form method="POST" action="barang-handler.php" class="d-inline"
+                              data-confirm="Yakin ingin menghapus <?= htmlspecialchars($b['nama_barang']) ?>?">
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="<?= $b['id'] ?>">
+                            <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
+                            <button type="submit" class="btn btn-danger btn-sm">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php endif; ?>
 </div>
 
 <!-- Add Modal -->
 <div class="modal fade" id="addModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="POST" action="barang-handler.php">
-                <input type="hidden" name="action" value="add">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">Tambah Barang Baru</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        <form method="POST" action="barang-handler.php" class="modal-content needs-validation" novalidate>
+            <input type="hidden" name="action" value="add">
+            <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
+            <div class="modal-header gradient bg-primary">
+                <h5 class="modal-title text-white"><i class="bi bi-plus-circle me-2"></i>Tambah Barang Baru</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Nama Barang</label>
+                    <input type="text" class="form-control" name="nama_barang" required placeholder="Nama barang">
                 </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="nama_barang" class="form-label">Nama Barang</label>
-                        <input type="text" class="form-control" id="nama_barang" name="nama_barang" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="stok" class="form-label">Stok Awal</label>
-                        <input type="number" class="form-control" id="stok" name="stok" value="0" min="0">
-                    </div>
-                    <div class="mb-3">
-                        <label for="satuan" class="form-label">Satuan</label>
-                        <input type="text" class="form-control" id="satuan" name="satuan" placeholder="contoh: unit, kg, liter" required>
-                    </div>
+                <div class="mb-3">
+                    <label class="form-label">Stok Awal</label>
+                    <input type="number" class="form-control" name="stok" value="0" min="0">
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary">Simpan</button>
+                <div class="mb-3">
+                    <label class="form-label">Satuan</label>
+                    <input type="text" class="form-control" name="satuan" required placeholder="unit, kg, rim, dll">
                 </div>
-            </form>
-        </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Simpan</button>
+            </div>
+        </form>
     </div>
 </div>
 
 <!-- Edit Modal -->
 <div class="modal fade" id="editModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="POST" action="barang-handler.php">
-                <input type="hidden" name="action" value="edit">
-                <input type="hidden" name="id" id="edit_id">
-                <div class="modal-header bg-warning">
-                    <h5 class="modal-title">Edit Barang</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <form method="POST" action="barang-handler.php" class="modal-content needs-validation" novalidate>
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="csrf_token" value="<?= generateCSRFToken() ?>">
+            <div class="modal-header gradient bg-warning">
+                <h5 class="modal-title"><i class="bi bi-pencil me-2"></i>Edit Barang</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="id" id="editId">
+                <div class="mb-3">
+                    <label class="form-label">Nama Barang</label>
+                    <input type="text" class="form-control" name="nama_barang" id="editNamaBarang" required>
                 </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="edit_nama_barang" class="form-label">Nama Barang</label>
-                        <input type="text" class="form-control" id="edit_nama_barang" name="nama_barang" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit_stok" class="form-label">Stok</label>
-                        <input type="number" class="form-control" id="edit_stok" name="stok" min="0" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit_satuan" class="form-label">Satuan</label>
-                        <input type="text" class="form-control" id="edit_satuan" name="satuan" required>
-                    </div>
+                <div class="mb-3">
+                    <label class="form-label">Stok</label>
+                    <input type="number" class="form-control" name="stok" id="editStok" min="0">
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-warning">Update</button>
+                <div class="mb-3">
+                    <label class="form-label">Satuan</label>
+                    <input type="text" class="form-control" name="satuan" id="editSatuan" required>
                 </div>
-            </form>
-        </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-warning"><i class="bi bi-check-lg me-1"></i>Update</button>
+            </div>
+        </form>
     </div>
 </div>
-
-<script>
-// Edit button click handler
-document.querySelectorAll('.edit-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-        document.getElementById('edit_id').value = this.dataset.id;
-        document.getElementById('edit_nama_barang').value = this.dataset.nama;
-        document.getElementById('edit_stok').value = this.dataset.stok;
-        document.getElementById('edit_satuan').value = this.dataset.satuan;
-    });
-});
-</script>
 
 <?php
 $content = ob_get_clean();
