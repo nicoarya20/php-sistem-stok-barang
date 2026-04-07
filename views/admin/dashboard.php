@@ -13,14 +13,16 @@ $permintaanPending = $permintaanModel->countByStatus('pending');
 
 // Today's stock in
 $today = date('Y-m-d');
-$stokMasukToday = $stokMasukModel->getConnection()->prepare("SELECT COALESCE(SUM(jumlah), 0) as total FROM stok_masuk WHERE tanggal = :today");
+$db = Database::getInstance()->getConnection();
+
+$stokMasukToday = $db->prepare("SELECT COALESCE(SUM(jumlah), 0) as total FROM stok_masuk WHERE tanggal = :today");
 $stokMasukToday->execute(['today' => $today]);
-$stokMasukTodayCount = $stokMasukToday->fetch()['total'];
+$stokMasukTodayCount = (int)$stokMasukToday->fetch()['total'];
 
 // Today's stock out
-$stokKeluarToday = $stokKeluarModel->getConnection()->prepare("SELECT COALESCE(SUM(jumlah), 0) as total FROM stok_keluar WHERE tanggal = :today");
+$stokKeluarToday = $db->prepare("SELECT COALESCE(SUM(jumlah), 0) as total FROM stok_keluar WHERE tanggal = :today");
 $stokKeluarToday->execute(['today' => $today]);
-$stokKeluarTodayCount = $stokKeluarToday->fetch()['total'];
+$stokKeluarTodayCount = (int)$stokKeluarToday->fetch()['total'];
 
 // Chart data: stok masuk vs keluar last 7 days
 $labels = [];
@@ -30,11 +32,11 @@ for ($i = 6; $i >= 0; $i--) {
     $date = date('Y-m-d', strtotime("-$i days"));
     $labels[] = date('d/m', strtotime($date));
 
-    $sm = $stokMasukModel->getConnection()->prepare("SELECT COALESCE(SUM(jumlah), 0) as total FROM stok_masuk WHERE tanggal = :date");
+    $sm = $db->prepare("SELECT COALESCE(SUM(jumlah), 0) as total FROM stok_masuk WHERE tanggal = :date");
     $sm->execute(['date' => $date]);
     $masukData[] = (int)$sm->fetch()['total'];
 
-    $sk = $stokKeluarModel->getConnection()->prepare("SELECT COALESCE(SUM(jumlah), 0) as total FROM stok_keluar WHERE tanggal = :date");
+    $sk = $db->prepare("SELECT COALESCE(SUM(jumlah), 0) as total FROM stok_keluar WHERE tanggal = :date");
     $sk->execute(['date' => $date]);
     $keluarData[] = (int)$sk->fetch()['total'];
 }
@@ -49,7 +51,7 @@ $permintaanCounts = [
 // Recent activity (last 5 transactions from all tables)
 $recentActivity = [];
 
-$smRecent = $stokMasukModel->getConnection()->query("
+$smRecent = $db->query("
     SELECT 'masuk' as jenis, sm.tanggal, b.nama_barang, sm.jumlah, sm.keterangan
     FROM stok_masuk sm JOIN barang b ON sm.barang_id = b.id
     ORDER BY sm.created_at DESC LIMIT 3
@@ -58,7 +60,7 @@ foreach ($smRecent->fetchAll() as $row) {
     $recentActivity[] = $row;
 }
 
-$skRecent = $stokKeluarModel->getConnection()->query("
+$skRecent = $db->query("
     SELECT 'keluar' as jenis, sk.tanggal, b.nama_barang, sk.jumlah, sk.keterangan
     FROM stok_keluar sk JOIN barang b ON sk.barang_id = b.id
     ORDER BY sk.created_at DESC LIMIT 3
